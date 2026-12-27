@@ -31,6 +31,38 @@ More examples are present in `run.sh`
 - `--log_results`: Log results to Weights & Biases
 
 
+### Optional 1D detection comparison
+
+Run the following commands from `gaussian_experiments` to compare trajectory
+variance and denoising residuals in a small CPU experiment. This uses the
+three modes above, 4,096 training points, 4,096 draws per model and a smaller
+decoder. It runs independently of the training and filtering scripts.
+
+```sh
+python paired_residual.py --seeds 301 --updates 1000
+python -m unittest test_paired_residual
+```
+
+A draw is counted as low-density if it lies farther than 0.30 (six standard
+deviations) from every mode. For each generated value x, choose the step
+whose data-space noise scale is closest to 0.15, half that known cutoff.
+Use forward noise of +1 and -1 at this step and ask the model for two
+clean estimates p and n. The paired score is
+`sqrt(((p - x)**2 + (n - x)**2) / 2)`. It measures both disagreement between
+the estimates and displacement of their midpoint from x.
+
+Higher AUROC means better ranking of low-density draws. The paired score
+costs two additional denoiser evaluations per sample. The script also tests
+two independent standard normal draws, two independent random signs, a
+zero-noise control and variance over five trailing window sizes. All methods
+use the same samples and report any nonfinite exclusions.
+
+To repeat the comparison, use `--seeds $(seq 301 320)` with 1,000 and 5,000
+updates separately. The default schedule has 100 steps. For a longer
+schedule use `--timesteps 1000 --seeds $(seq 301 310)`. Average the AUROCs
+across seeds. This diagnostic depends on the known toy scale and does not
+measure image quality.
+
 ### Dataset Choices
 
 - `gaussian1d`: 1D Gaussian distribution.
