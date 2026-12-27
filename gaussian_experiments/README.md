@@ -37,6 +37,29 @@ More examples are present in `run.sh`
 - `gaussian25`: 25-component Gaussian mixture in 2D.
 - `gaussian25_rotated`: Rotated 25-component Gaussian mixture in 2D.
 
+## Scoring saved trajectories
+
+With `train_toy_filter.py --filter_type variance`, the filter keeps the samples
+with the lowest variance of the predicted clean sample (see
+[Section 5 of the paper](https://arxiv.org/abs/2406.09358)). To score a saved
+trajectory file separately, run the following from `gaussian_experiments` and
+replace the path with your checkpoint directory.
+
+```python
+import numpy as np
+from trajectory_variance import trajectory_variance
+
+pred_x0 = np.load("path/to/gen_dataset_0_predx0.npy", mmap_mode="r")
+scores = trajectory_variance(pred_x0, last_steps=15)
+order = np.argsort(scores)
+```
+
+The file has shape `(samples, steps)` for 1D data or `(samples, steps, 2)` for
+2D data. The step axis follows sampling order, ending at timestep zero. The
+score averages the temporal variance over coordinates. Set
+`--start_timestep_var` to the same positive window size when filtering during
+training (default 10). A window longer than the trajectory uses all steps.
+
 ## Acknowledgements
 
 This codebase builds upon the implementation provided in the [ddpm-torch repository](https://github.com/tqch/ddpm-torch). We are grateful to the authors for making their code publicly available.

@@ -8,6 +8,7 @@ from torch.optim import Adam, lr_scheduler
 from matplotlib import pyplot as plt
 from argparse import ArgumentParser
 import wandb
+from trajectory_variance import stack_predictions, trajectory_variance
 
 def parse_arguments():
 
@@ -246,11 +247,7 @@ def main():
         for j in range(0, number_of_samples, eval_batch_size):
             sample, _, pred_x0 = custom_sample_fn(eval_batch_size, model, diffusion, shape, device=device)
             x_gen.extend(sample)
-            if "1d" in dataset:
-                pred_x0_arr = np.array(pred_x0).transpose(1, 0, 2).reshape(eval_batch_size, 1000)
-            else:
-                pred_x0_arr = np.array(pred_x0).transpose(1, 0, 2)
-            all_predx0.extend(pred_x0_arr)
+            all_predx0.extend(stack_predictions(pred_x0))
         x_gen = np.array(x_gen)[:number_of_samples]
         all_predx0 = np.array(all_predx0)[:number_of_samples]
         np.save(f"{chkpt_dir}/gen_dataset_{gen}_predx0.npy", all_predx0)
@@ -258,12 +255,7 @@ def main():
         print("Generated samples: ", x_gen.shape)
         print("Filtering!")
         if args.filter_type=="variance":
-            start_timestep = args.start_timestep_var
-            # end_timestep = 100
-            if "1d" in dataset:
-                variance = np.var(all_predx0[:, -start_timestep:], axis=1)
-            else:
-                variance = np.mean(np.var(all_predx0[:, -start_timestep:, ], axis=1), axis=1)
+            variance = trajectory_variance(all_predx0, args.start_timestep_var)
             # Sort the variance
             sorted_indices = np.argsort(variance)
             # Get k samples from the sorted indices
