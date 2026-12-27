@@ -63,7 +63,7 @@ class Gaussian8(ToyDataset):
         rng = np.random.default_rng(seed=self.random_state)
         data = self.noise * rng.standard_normal((self.size, 2), dtype=np.float32)
         data += np.array(self.modes)[
-            np.random.choice(np.arange(8), size=self.size, replace=True)]
+            rng.choice(np.arange(8), size=self.size, replace=True)]
         data /= self.stdev
         return data
 
@@ -171,17 +171,23 @@ class SwissRoll(ToyDataset):
 
 class DataStreamer:
 
-    def __init__(self, dataset: ToyDataset, batch_size: int, num_batches: int, resample: bool = False, modes=None):
-        
+    def __init__(self, dataset: ToyDataset, batch_size: int, num_batches: int,
+                 resample: bool = False, modes=None, seed=None):
         if isinstance(dataset, str):
             dataset_name = dataset
             dataset = self.dataset_map(dataset)
-        
+
+            # Keep one RNG per stream so resampling advances rather than restarting.
+            # sklearn's make_swiss_roll expects RandomState instead of Generator.
+            rng = None
+            if seed is not None:
+                rng = (np.random.RandomState(seed) if dataset_name == "swissroll"
+                       else np.random.default_rng(seed))
             if dataset_name == "gaussian1d":
                 assert modes is not None, "Modes must be provided for 1D Gaussian"
-                self.dataset = dataset(size=batch_size * num_batches, random_state=None, means=modes)
+                self.dataset = dataset(size=batch_size * num_batches, random_state=rng, means=modes)
             else:
-                self.dataset = dataset(batch_size * num_batches, random_state=None)
+                self.dataset = dataset(batch_size * num_batches, random_state=rng)
         else:
             self.dataset = GenToyDataset(dataset)
         self.batch_size = batch_size

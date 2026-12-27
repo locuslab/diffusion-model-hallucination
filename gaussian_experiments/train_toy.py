@@ -95,7 +95,9 @@ def main():
             wandb.log({'gen':gen})
         print("Generation: ", gen)
         if gen==0:
-            trainloader = DataStreamer(dataset, batch_size=batch_size, num_batches=num_batches, modes=args.modes)
+            trainloader = DataStreamer(
+                dataset, batch_size=batch_size, num_batches=num_batches,
+                modes=args.modes, seed=args.seed)
             print("Max and Min of dataset: ", np.max(trainloader.dataset.data), np.min(trainloader.dataset.data))
             np.save(f"{chkpt_dir}/real_dataset.npy", trainloader.dataset.data)
         else:
